@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
 export const GEMINI_MODEL = "gemini-3.8-flash";
 export const GEMINI_TIMEOUT_MS = 45_000;
@@ -19,7 +19,17 @@ export type GeminiPart =
   | { text: string }
   | { inlineData: { mimeType: string; data: string } };
 
-export type GeminiCallResult = { ok: true; text: string; model: string } | { ok: false; error: "UNCONFIGURED" | "TIMEOUT" | "AI_FAILED" };
+export type GeminiCallResult =
+  | { ok: true; text: string; model: string }
+  | { ok: false; error: "UNCONFIGURED" | "TIMEOUT" | "AI_FAILED"; detail?: string };
+
+export function sanitizeGeminiError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error || "");
+  return message
+    .replace(/AIza[0-9A-Za-z_-]+/g, "[redacted]")
+    .replace(/key=[^&\s]+/gi, "key=[redacted]")
+    .slice(0, 240);
+}
 
 export async function callGemini(opts: {
   parts: GeminiPart[];
@@ -41,19 +51,25 @@ export async function callGemini(opts: {
       contents: opts.parts,
       config: {
         abortSignal: controller.signal,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         ...(opts.jsonSchema
           ? { responseMimeType: "application/json", responseJsonSchema: opts.jsonSchema }
           : {}),
       },
     });
     const text = response.text;
-    if (!text) return { ok: false, error: "AI_FAILED" };
+    if (!text) {
+      const finish = response.candidates?.[0]?.finishReason || "EMPTY";
+      console.error("gemini empty response", finish);
+      return { ok: false, error: "AI_FAILED", detail: String(finish) };
+    }
     return { ok: true, text, model };
   } catch (error) {
     if (controller.signal.aborted) return { ok: false, error: "TIMEOUT" };
-    const message = error instanceof Error ? error.message : "";
+    const message = sanitizeGeminiError(error);
+    console.error("gemini call failed", message);
     if (/abort|timeout/i.test(message)) return { ok: false, error: "TIMEOUT" };
-    return { ok: false, error: "AI_FAILED" };
+    return { ok: false, error: "AI_FAILED", detail: message };
   } finally {
     clearTimeout(timer);
   }

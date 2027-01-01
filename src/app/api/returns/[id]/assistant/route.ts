@@ -30,7 +30,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         : result.error === "EMPTY"
           ? "Enter a question."
           : "The assistant could not answer. Try again.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    const detail = "detail" in result && typeof result.detail === "string" ? result.detail : "";
+    return NextResponse.json({ error: detail ? `${message} ${detail}` : message }, { status: 502 });
   }
   return NextResponse.json({ reply: result.reply });
 }

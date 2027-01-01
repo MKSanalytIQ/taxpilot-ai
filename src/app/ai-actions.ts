@@ -90,7 +90,8 @@ export async function importAiDocumentAction(formData: FormData) {
       model: "",
       errorCode: extracted.error,
     });
-    redirect(`/returns/${returnId}/ai-import?error=${extracted.error.toLowerCase()}`);
+    const detail = "detail" in extracted && typeof extracted.detail === "string" ? extracted.detail.slice(0, 180) : "";
+    redirect(`/returns/${returnId}/ai-import?error=${extracted.error.toLowerCase()}${detail ? `&detail=${encodeURIComponent(detail)}` : ""}`);
   }
   await persistAiImport({
     documentId: doc.id,
@@ -171,7 +172,10 @@ ${JSON.stringify(rows)}`,
     jsonSchema: MISMATCH_EXPLAIN_SCHEMA,
     timeoutMs: 30_000,
   });
-  if (!generated.ok) redirect(`/returns/${returnId}/reconcile?ai=${generated.error.toLowerCase()}`);
+  if (!generated.ok) {
+    const detail = generated.detail ? `&detail=${encodeURIComponent(generated.detail.slice(0, 180))}` : "";
+    redirect(`/returns/${returnId}/reconcile?ai=${generated.error.toLowerCase()}${detail}`);
+  }
   const parsed = ExplainList.safeParse(parseJsonPayload(generated.text));
   if (!parsed.success) redirect(`/returns/${returnId}/reconcile?ai=ai_failed`);
   const q = new URLSearchParams({ ai: "ok", explain: JSON.stringify(parsed.data.explanations).slice(0, 3500) });
@@ -201,7 +205,10 @@ ${JSON.stringify(snapshot)}`,
     jsonSchema: TIPS_EXPLAIN_SCHEMA,
     timeoutMs: 30_000,
   });
-  if (!generated.ok) redirect(`/returns/${returnId}/summary?tips=${generated.error.toLowerCase()}`);
+  if (!generated.ok) {
+    const detail = generated.detail ? `&detail=${encodeURIComponent(generated.detail.slice(0, 180))}` : "";
+    redirect(`/returns/${returnId}/summary?tips=${generated.error.toLowerCase()}${detail}`);
+  }
   const parsed = TipsExplain.safeParse(parseJsonPayload(generated.text));
   if (!parsed.success) redirect(`/returns/${returnId}/summary?tips=ai_failed`);
   const q = new URLSearchParams({

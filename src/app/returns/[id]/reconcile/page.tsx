@@ -25,12 +25,12 @@ export default async function ReconcilePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ai?: string; explain?: string }>;
+  searchParams: Promise<{ ai?: string; explain?: string; detail?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
   const { id } = await params;
-  const { ai, explain } = await searchParams;
+  const { ai, explain, detail } = await searchParams;
   const ret = await prisma.taxReturn.findFirst({ where: { id, userId: session.userId } });
   if (!ret) notFound();
   const data = await loadNormalized(id, session.userId);
@@ -100,6 +100,7 @@ export default async function ReconcilePage({
             those computed differences. It does not change any amount.
           </p>
           {message ? <p className="sans mt-3 text-sm text-red-800">{message}</p> : null}
+          {detail ? <p className="sans mt-1 text-xs text-[#5c6773]">{detail}</p> : null}
           {!mismatches.length ? (
             <p className="sans mt-3 text-sm text-[#5c6773]">No salary, TDS, interest or dividend mismatch is currently computed.</p>
           ) : (

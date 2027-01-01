@@ -14,11 +14,11 @@ import { loadTipsSnapshot } from "@/lib/ai/return-context";
 import { explainTaxTipsAction } from "@/app/ai-actions";
 import { isGeminiConfigured } from "@/lib/ai/gemini";
 
-export default async function SummaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ generated?: string; upgrade?: string; tips?: string; tipSummary?: string; tipList?: string }> }) {
+export default async function SummaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ generated?: string; upgrade?: string; tips?: string; tipSummary?: string; tipList?: string; detail?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
   const { id } = await params;
-  const { generated, tips, tipSummary, tipList } = await searchParams;
+  const { generated, tips, tipSummary, tipList, detail } = await searchParams;
   const access = await getUserAccess(session.userId);
   const ret = await prisma.taxReturn.findFirst({
     where: { id, userId: session.userId },
@@ -153,6 +153,7 @@ export default async function SummaryPage({ params, searchParams }: { params: Pr
                     : "The explanation could not be generated. The computed comparison is still shown."}
               </p>
             ) : null}
+            {detail ? <p className="sans mt-1 text-xs text-[#5c6773]">{detail}</p> : null}
             {tipSummary ? <p className="sans mt-3 text-sm">{tipSummary}</p> : null}
             {suggestions.length ? (
               <ul className="sans mt-2 list-disc space-y-1 pl-5 text-sm">
