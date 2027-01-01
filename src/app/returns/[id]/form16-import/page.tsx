@@ -16,16 +16,16 @@ export default async function Form16ImportPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; detail?: string }>;
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, detail } = await searchParams;
   const ret = await prisma.taxReturn.findFirst({ where: { id, userId: session.userId } });
   if (!ret) notFound();
   const configured = isForm16AiConfigured();
-  const errorText = form16ImportErrorMessage(error);
+  const errorText = form16ImportErrorMessage(error, detail);
   return (
     <div>
       <SiteHeader authed name={session.name} />

@@ -10,12 +10,15 @@ import type { TaxComputation } from "@/lib/tax/engine";
 import Link from "next/link";
 import { getUserAccess } from "@/lib/plan";
 import { ProUpgradeCard } from "@/components/upgrade-cta";
+import { loadTipsSnapshot } from "@/lib/ai/return-context";
+import { explainTaxTipsAction } from "@/app/ai-actions";
+import { geminiFailureMessage, isGeminiConfigured } from "@/lib/ai/gemini";
 
-export default async function SummaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ generated?: string; upgrade?: string }> }) {
+export default async function SummaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ generated?: string; upgrade?: string; tips?: string; tipSummary?: string; tipList?: string; detail?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
   const { id } = await params;
-  const { generated } = await searchParams;
+  const { generated, tips, tipSummary, tipList, detail } = await searchParams;
   const access = await getUserAccess(session.userId);
   const ret = await prisma.taxReturn.findFirst({
     where: { id, userId: session.userId },
@@ -36,6 +39,15 @@ export default async function SummaryPage({ params, searchParams }: { params: Pr
   const calc = json<TaxComputation>(ret.calculationJson, {} as TaxComputation);
   const errors = ret.validationErrors.filter((e) => e.severity === "ERROR");
   const openConflicts = ret.documentConflicts.filter((c) => c.status === "OPEN");
+  const snapshot = await loadTipsSnapshot(id, session.userId);
+  let suggestions: string[] = [];
+  if (tipList) {
+    try {
+      suggestions = JSON.parse(tipList) as string[];
+    } catch {
+      suggestions = [];
+    }
+  }
   return (
     <div>
       <SiteHeader authed name={session.name} />
@@ -107,6 +119,60 @@ export default async function SummaryPage({ params, searchParams }: { params: Pr
           <Link href={`/api/returns/${id}/download-json`} className="sans mt-4 inline-block text-sm text-[#1f4e46]">
             Download ITR JSON
           </Link>
+        ) : null}
+        {snapshot ? (
+          <Card className="mt-8">
+            <h2 className="text-xl">Tax-saving comparison</h2>
+            <p className="sans mt-2 text-sm text-[#5c6773]">
+              Old and new regime tax below are computed by the rules engine from the figures on this return. AI can
+              explain those numbers. This is not professional tax advice.
+            </p>
+            <ul className="sans mt-3 space-y-1 text-sm">
+              <li>New regime tax {inr(snapshot.newRegimeTax)}</li>
+              <li>Old regime tax {inr(snapshot.oldRegimeTax)}</li>
+              <li>
+                {snapshot.cheaperRegime === "SAME"
+                  ? "Both regimes compute the same tax."
+                  : `${snapshot.cheaperRegime === "NEW" ? "New" : "Old"} regime tax is lower by ${inr(snapshot.taxDifference)}.`}
+              </li>
+            </ul>
+            <ul className="sans mt-3 space-y-1 text-sm text-[#5c6773]">
+              {snapshot.unused.map((row) => (
+                <li key={row.section}>
+                  {row.section}: claimed {inr(row.claimed)}
+                  {row.limit ? `, unused ${inr(row.unused)} of ${inr(row.limit)}` : ""}. {row.note}
+                </li>
+              ))}
+            </ul>
+            {tips && tips !== "ok" ? (
+              <p className="sans mt-3 text-sm text-red-800">
+                {tips === "unconfigured"
+                  ? "AI explanations are unavailable because GEMINI_API_KEY is not configured."
+                  : tips === "rate"
+                    ? "Too many explanation requests. Wait a few minutes and try again."
+                    : geminiFailureMessage(detail) || "The explanation could not be generated. The computed comparison is still shown."}
+              </p>
+            ) : null}
+            {tipSummary ? <p className="sans mt-3 text-sm">{tipSummary}</p> : null}
+            {suggestions.length ? (
+              <ul className="sans mt-2 list-disc space-y-1 pl-5 text-sm">
+                {suggestions.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ) : null}
+            {isGeminiConfigured() ? (
+              <form action={explainTaxTipsAction} className="mt-4">
+                <input type="hidden" name="returnId" value={id} />
+                <Button type="submit" className="min-h-11">
+                  Explain this comparison
+                </Button>
+              </form>
+            ) : (
+              <p className="sans mt-3 text-sm text-[#5c6773]">AI explanations are unavailable because GEMINI_API_KEY is not configured.</p>
+            )}
+            <p className="sans mt-3 text-xs text-[#5c6773]">Not professional tax advice. Review the figures with a qualified professional before filing.</p>
+          </Card>
         ) : null}
         <Card className="mt-8">
           <h2 className="text-xl">Official filing instructions</h2>

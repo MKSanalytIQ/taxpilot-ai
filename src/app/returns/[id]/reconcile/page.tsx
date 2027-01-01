@@ -3,14 +3,34 @@ import { prisma } from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { ReturnNav } from "@/components/return-nav";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Button, Card } from "@/components/ui";
 import { loadNormalized } from "@/lib/tax/load";
 import { inr } from "@/lib/utils";
+import { loadMismatchRows } from "@/lib/ai/return-context";
+import { explainMismatchesAction } from "@/app/ai-actions";
+import { geminiFailureMessage, isGeminiConfigured } from "@/lib/ai/gemini";
 
-export default async function ReconcilePage({ params }: { params: Promise<{ id: string }> }) {
+function aiMessage(code?: string) {
+  if (!code) return "";
+  if (code === "unconfigured") return "AI explanations are unavailable because GEMINI_API_KEY is not configured. The differences below are still computed from your documents and return.";
+  if (code === "rate") return "Too many explanation requests. Wait a few minutes and try again.";
+  if (code === "none") return "No mismatches were found between the available sources.";
+  if (code === "timeout") return "The explanation took too long. The computed differences are still shown.";
+  if (code === "ok") return "";
+  return "The explanation could not be generated. The computed differences are still shown.";
+}
+
+export default async function ReconcilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ai?: string; explain?: string; detail?: string }>;
+}) {
   const session = await getSession();
   if (!session) redirect("/login");
   const { id } = await params;
+  const { ai, explain, detail } = await searchParams;
   const ret = await prisma.taxReturn.findFirst({ where: { id, userId: session.userId } });
   if (!ret) notFound();
   const data = await loadNormalized(id, session.userId);
@@ -28,6 +48,16 @@ export default async function ReconcilePage({ params }: { params: Promise<{ id: 
     ["Interest", interest, aisInterest],
     ["TDS", tds, aisTds],
   ] as const;
+  const mismatches = await loadMismatchRows(id, session.userId);
+  let explanations: Array<{ id: string; explanation: string; suggestion: string }> = [];
+  if (explain) {
+    try {
+      explanations = JSON.parse(explain) as typeof explanations;
+    } catch {
+      explanations = [];
+    }
+  }
+  const message = aiMessage(ai);
   return (
     <div>
       <SiteHeader authed name={session.name} />
@@ -62,6 +92,52 @@ export default async function ReconcilePage({ params }: { params: Promise<{ id: 
               })}
             </tbody>
           </table>
+        </Card>
+        <Card className="mt-6">
+          <h2 className="text-xl">Mismatch checker</h2>
+          <p className="sans mt-2 text-sm text-[#5c6773]">
+            Differences are calculated from Form 16, AIS, TIS and the figures entered on this return. AI only explains
+            those computed differences. It does not change any amount.
+          </p>
+          {message ? <p className="sans mt-3 text-sm text-red-800">{geminiFailureMessage(detail) || message}</p> : null}
+          {!mismatches.length ? (
+            <p className="sans mt-3 text-sm text-[#5c6773]">No salary, TDS, interest or dividend mismatch is currently computed.</p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {mismatches.map((row) => {
+                const note = explanations.find((item) => item.id === row.id);
+                return (
+                  <li key={row.id} className="rounded-md border border-[#efe8da] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-medium">{row.label}</p>
+                      <Badge tone={row.severity === "HIGH" ? "err" : row.severity === "MEDIUM" ? "warn" : "muted"}>{row.severity}</Badge>
+                    </div>
+                    <p className="sans mt-2 text-sm text-[#5c6773]">
+                      Form 16 {row.form16 == null ? "—" : inr(row.form16)} · AIS {row.ais == null ? "—" : inr(row.ais)} · TIS{" "}
+                      {row.tis == null ? "—" : inr(row.tis)} · Entered {row.entered == null ? "—" : inr(row.entered)} · Difference{" "}
+                      {row.difference == null ? "—" : inr(row.difference)}
+                    </p>
+                    {note ? (
+                      <div className="sans mt-2 text-sm">
+                        <p>{note.explanation}</p>
+                        <p className="mt-1 text-[#5c6773]">{note.suggestion}</p>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {mismatches.length && isGeminiConfigured() ? (
+            <form action={explainMismatchesAction} className="mt-4">
+              <input type="hidden" name="returnId" value={id} />
+              <Button type="submit" className="min-h-11">
+                Explain mismatches
+              </Button>
+            </form>
+          ) : mismatches.length ? (
+            <p className="sans mt-3 text-sm text-[#5c6773]">AI explanations are unavailable because GEMINI_API_KEY is not configured.</p>
+          ) : null}
         </Card>
       </div>
     </div>

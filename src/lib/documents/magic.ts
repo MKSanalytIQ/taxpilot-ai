@@ -20,6 +20,7 @@ export function sniffMime(bytes: Buffer, fileName: string, claimed: string) {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
   if (isXlsxContainer(bytes)) return XLSX_MIME;
   if (name.endsWith(".csv") || claimed === "text/csv") return "text/csv";
+  if (name.endsWith(".txt") || claimed === "text/plain") return "text/plain";
   if (claimed === XLSX_MIME || claimed.includes("spreadsheet") || name.endsWith(".xlsx")) {
     return "application/octet-stream";
   }

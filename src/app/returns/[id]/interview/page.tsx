@@ -13,6 +13,8 @@ import Link from "next/link";
 import { overviewFromRecords, parsePreparation } from "@/lib/documents/prefill";
 import { PrepareSummary } from "@/components/prepare-summary";
 import { recomputeReturn } from "@/lib/tax/persist";
+import { ReturnAssistant } from "@/components/return-assistant";
+import { isGeminiConfigured } from "@/lib/ai/gemini";
 
 export default async function Interview({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -129,6 +131,7 @@ export default async function Interview({ params }: { params: Promise<{ id: stri
             </div>
           </Card>
         )}
+        <ReturnAssistant returnId={id} configured={isGeminiConfigured()} />
         <ul className="sans mt-6 space-y-1 text-sm text-[#5c6773]">
           {questions.map((q) => (
             <li key={q.id}>

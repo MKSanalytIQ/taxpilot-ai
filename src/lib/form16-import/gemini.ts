@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { FORM16_IMPORT_MODEL, FORM16_IMPORT_TIMEOUT_MS, FORM16_JSON_SCHEMA } from "./fields";
 
 export type Form16GenerateInput = {
@@ -7,7 +7,7 @@ export type Form16GenerateInput = {
   fileName: string;
 };
 
-export type Form16GenerateResult = { ok: true; payload: unknown; model: string } | { ok: false; error: string };
+export type Form16GenerateResult = { ok: true; payload: unknown; model: string } | { ok: false; error: string; detail?: string };
 
 export type Form16Generator = (input: Form16GenerateInput) => Promise<Form16GenerateResult>;
 
@@ -62,18 +62,24 @@ export async function generateForm16Extraction(
       ],
       config: {
         abortSignal: controller.signal,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: "application/json",
         responseJsonSchema: FORM16_JSON_SCHEMA,
       },
     });
     const text = response.text;
-    if (!text) return { ok: false, error: "AI_FAILED" };
+    if (!text) {
+      console.error("form16 gemini empty response", response.candidates?.[0]?.finishReason || "EMPTY");
+      return { ok: false, error: "AI_FAILED" };
+    }
     return { ok: true, payload: text, model };
   } catch (error) {
     if (controller.signal.aborted) return timeoutError();
     const message = error instanceof Error ? error.message : "";
+    const detail = message.replace(/AIza[0-9A-Za-z_-]+/g, "[redacted]").slice(0, 240);
+    console.error("form16 gemini call failed", detail);
     if (/abort|timeout/i.test(message)) return timeoutError();
-    return { ok: false, error: "AI_FAILED" };
+    return { ok: false, error: "AI_FAILED", detail };
   } finally {
     clearTimeout(timer);
   }
