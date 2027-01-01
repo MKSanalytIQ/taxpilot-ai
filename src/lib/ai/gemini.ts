@@ -1,0 +1,70 @@
+import { GoogleGenAI } from "@google/genai";
+
+export const GEMINI_MODEL = "gemini-3.8-flash";
+export const GEMINI_TIMEOUT_MS = 45_000;
+
+export function geminiApiKey(env: NodeJS.ProcessEnv = process.env) {
+  return String(env.GEMINI_API_KEY || "").trim();
+}
+
+export function isGeminiConfigured(env: NodeJS.ProcessEnv = process.env) {
+  return Boolean(geminiApiKey(env));
+}
+
+export function geminiModel(env: NodeJS.ProcessEnv = process.env) {
+  return String(env.GEMINI_FORM16_MODEL || GEMINI_MODEL).trim() || GEMINI_MODEL;
+}
+
+export type GeminiPart =
+  | { text: string }
+  | { inlineData: { mimeType: string; data: string } };
+
+export type GeminiCallResult = { ok: true; text: string; model: string } | { ok: false; error: "UNCONFIGURED" | "TIMEOUT" | "AI_FAILED" };
+
+export async function callGemini(opts: {
+  parts: GeminiPart[];
+  jsonSchema?: unknown;
+  timeoutMs?: number;
+  apiKey?: string;
+  model?: string;
+}): Promise<GeminiCallResult> {
+  const apiKey = (opts.apiKey ?? geminiApiKey()).trim();
+  if (!apiKey) return { ok: false, error: "UNCONFIGURED" };
+  const model = opts.model || geminiModel();
+  const timeoutMs = opts.timeoutMs ?? GEMINI_TIMEOUT_MS;
+  const ai = new GoogleGenAI({ apiKey });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await ai.models.generateContent({
+      model,
+      contents: opts.parts,
+      config: {
+        abortSignal: controller.signal,
+        ...(opts.jsonSchema
+          ? { responseMimeType: "application/json", responseJsonSchema: opts.jsonSchema }
+          : {}),
+      },
+    });
+    const text = response.text;
+    if (!text) return { ok: false, error: "AI_FAILED" };
+    return { ok: true, text, model };
+  } catch (error) {
+    if (controller.signal.aborted) return { ok: false, error: "TIMEOUT" };
+    const message = error instanceof Error ? error.message : "";
+    if (/abort|timeout/i.test(message)) return { ok: false, error: "TIMEOUT" };
+    return { ok: false, error: "AI_FAILED" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function parseJsonPayload(raw: string): unknown {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  try {
+    return JSON.parse(fenced ? fenced[1].trim() : trimmed);
+  } catch {
+    return null;
+  }
+}

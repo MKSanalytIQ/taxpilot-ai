@@ -38,6 +38,32 @@ export class TemplateAIProvider implements AIProvider {
   }
 }
 
+class GeminiAIProvider implements AIProvider {
+  name = "google-gemini";
+  configured = true;
+  private fallback = new TemplateAIProvider();
+  async explain(prompt: string) {
+    const { callGemini, isGeminiConfigured } = await import("@/lib/ai/gemini");
+    if (!isGeminiConfigured()) return this.fallback.explain(prompt);
+    const result = await callGemini({
+      parts: [
+        {
+          text: `Explain this Indian income-tax interview question in plain language. Do not calculate tax, decide eligibility, or invent figures. If the question is outside this interview, say so briefly.
+Question:
+${prompt.slice(0, 1500)}`,
+        },
+      ],
+      timeoutMs: 20_000,
+    });
+    if (!result.ok) return this.fallback.explain(prompt);
+    return result.text.trim() || this.fallback.explain(prompt);
+  }
+  classifyDocument(fileName: string) {
+    return this.fallback.classifyDocument(fileName);
+  }
+}
+
 export function getAIProvider(): AIProvider {
+  if (String(process.env.GEMINI_API_KEY || "").trim()) return new GeminiAIProvider();
   return new TemplateAIProvider();
 }

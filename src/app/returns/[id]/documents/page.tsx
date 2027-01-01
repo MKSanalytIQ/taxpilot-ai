@@ -6,6 +6,7 @@ import { ReturnNav } from "@/components/return-nav";
 import { Badge, Button, Card, Input, Label } from "@/components/ui";
 import { applyVerifiedDocumentsAction, resolveConflictAction, uploadDocumentAction } from "@/app/actions";
 import { isForm16AiConfigured } from "@/lib/form16-import/gemini";
+import { isGeminiConfigured } from "@/lib/ai/gemini";
 import { DOCUMENT_TYPES } from "@/lib/documents/types";
 import { reconcileTds } from "@/lib/documents/tdsReconcile";
 import {
@@ -78,6 +79,25 @@ export default async function DocsPage({
             <p className="sans mt-2 text-sm text-[#5c6773]">
               AI import from Form 16 is unavailable because GEMINI_API_KEY is not configured. You can still upload Form 16
               below or enter the figures manually.
+            </p>
+          )}
+        </Card>
+        <Card className="mt-4">
+          <p className="font-medium">Import AIS, TIS or bank statement</p>
+          {isGeminiConfigured() ? (
+            <>
+              <p className="sans mt-2 text-sm text-[#5c6773]">
+                Upload AIS, TIS, or a bank statement as PDF, photo, CSV, or Excel. AI reads the figures, then you review
+                and confirm before anything is applied. Tax is still calculated by the rules engine.
+              </p>
+              <Link href={`/returns/${id}/ai-import`} className="mt-3 inline-block">
+                <Button className="min-h-11">Import AIS, TIS or bank statement</Button>
+              </Link>
+            </>
+          ) : (
+            <p className="sans mt-2 text-sm text-[#5c6773]">
+              AI import for AIS, TIS and bank statements is unavailable because GEMINI_API_KEY is not configured. You can
+              still upload those files below or enter the figures manually.
             </p>
           )}
         </Card>
