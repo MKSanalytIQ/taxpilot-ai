@@ -35,6 +35,8 @@ export default async function DeductionsPage({ params }: { params: Promise<{ id:
             <Input name="80CCD(1)" type="number" defaultValue={get("80CCD(1)")} />
             <Label>80CCD(1B) additional NPS</Label>
             <Input name="80CCD(1B)" type="number" defaultValue={get("80CCD(1B)")} />
+            <Label>80CCD(2) employer NPS</Label>
+            <Input name="80CCD(2)" type="number" defaultValue={get("80CCD(2)")} />
             <p className="font-medium pt-2">80D health insurance</p>
             <Label>Self / family premium</Label>
             <Input name="80D_SELF" type="number" defaultValue={get("80D_SELF")} />

@@ -2,7 +2,7 @@
 
 | Type | Status |
 |---|---|
-| Form 16 | Implemented (text/PDF text) |
+| Form 16 | Text/PDF text extraction, plus AI import from Form 16 (PDF or photo) with human confirmation |
 | AIS | Implemented (text labels) |
 | TIS | Implemented (text labels, separate fields) |
 | Bank statement | CSV and XLSX implemented; PDF if text-extractable |

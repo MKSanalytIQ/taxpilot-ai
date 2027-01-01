@@ -14,7 +14,7 @@ Signup → dashboard → create return → eligibility (deterministic) → inter
 
 ITR-3 has data models and screens (P&L / balance sheet tables) but not a complete official mapper.
 
-Document OCR uses Google Vision when `OCR_PROVIDER` and `GOOGLE_VISION_API_KEY` are set. Unconfigured OCR does not invent values. Payments verify Razorpay checkout and webhook signatures. Production documents use a private S3-compatible bucket.
+Document OCR uses Google Vision when `OCR_PROVIDER` and `GOOGLE_VISION_API_KEY` are set. Unconfigured OCR does not invent values. AI import from Form 16 uses Google Gemini when `GEMINI_API_KEY` is set. Extracted Form 16 figures stay in review until the taxpayer confirms them. Payments verify Razorpay checkout and webhook signatures. Production documents use a private S3-compatible bucket.
 
 ## Tax rules (AY 2026–27)
 
@@ -73,7 +73,8 @@ npm run build
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared rate limit. Required in production. `KV_REST_API_URL` and `KV_REST_API_TOKEN` from the Vercel Upstash integration are accepted too. Login, signup, reset, upload, and JSON generation fail closed without one of those pairs. |
 | `ITR3_JSON_ENABLED` | Set to `true` only after an ITR-3 filing review. Otherwise production will not download ITR-3 JSON. |
 | `OCR_PROVIDER`, `GOOGLE_VISION_API_KEY` | Server-side OCR for scanned PDF and images. |
-| `OCR_PROVIDER`, `GOOGLE_VISION_API_KEY` | Server-side OCR for scanned PDF and images. |
+| `GEMINI_API_KEY` | Server-side Gemini key for AI import from Form 16. If it is absent, that import stays unavailable and the rest of the app still works. |
+| `GEMINI_FORM16_MODEL` | Optional Gemini model override. Defaults to `gemini-3.8-flash`. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `PRO_PRICE_INR` | Pro checkout and webhook. |
 | `RESEND_API_KEY`, `RESET_EMAIL_FROM` or `EMAIL_FROM`, `NEXT_PUBLIC_APP_URL` | Password reset email. |
 
@@ -118,8 +119,9 @@ Signed-in users can export or delete their account at `/account`.
 - Section 234A uses the filing date chosen on the JSON page.
 - Without Razorpay (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `PRO_PRICE_INR`), Pro checkout stays off and signed-in users can generate and download ITR-4 JSON. Turning those variables on restores the Pro paywall.
 - Without `GOOGLE_VISION_API_KEY`, scanned files stay in manual review and are not auto-filed.
+- Without `GEMINI_API_KEY`, AI import from Form 16 is unavailable. Manual entry and the existing document upload path still work.
 - No portal filing. Re-check the official schema on the Income Tax downloads page before a filing window.
 
 ## Next phase
 
-Document extraction (AIS/26AS/Form 16) with human confirmation, then ITR-3 filing-grade mapping.
+ITR-3 filing-grade mapping.

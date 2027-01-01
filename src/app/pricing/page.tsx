@@ -10,6 +10,7 @@ import { PAYMENT_SUCCESS_DETAIL, PAYMENT_SUCCESS_HEADING } from "@/lib/payment-m
 const FREE_FEATURES = [
   "Create ITR-4 return",
   "Upload documents",
+  "AI import from Form 16",
   "Review extracted information",
   "Calculate tax",
   "Review return",

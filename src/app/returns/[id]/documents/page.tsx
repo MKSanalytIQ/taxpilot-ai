@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { ReturnNav } from "@/components/return-nav";
 import { Badge, Button, Card, Input, Label } from "@/components/ui";
 import { applyVerifiedDocumentsAction, resolveConflictAction, uploadDocumentAction } from "@/app/actions";
+import { isForm16AiConfigured } from "@/lib/form16-import/gemini";
 import { DOCUMENT_TYPES } from "@/lib/documents/types";
 import { reconcileTds } from "@/lib/documents/tdsReconcile";
 import {
@@ -61,6 +62,25 @@ export default async function DocsPage({
         <p className="sans mt-2 text-sm text-[#5c6773]">
           Your verified documents can automatically populate your ITR-4 preparation.
         </p>
+        <Card className="mt-4">
+          <p className="font-medium">Import from Form 16</p>
+          {isForm16AiConfigured() ? (
+            <>
+              <p className="sans mt-2 text-sm text-[#5c6773]">
+                Upload a Form 16 PDF or photo. AI reads salary, deductions and TDS, then you review and confirm every
+                figure before it is applied.
+              </p>
+              <Link href={`/returns/${id}/form16-import`} className="mt-3 inline-block">
+                <Button className="min-h-11">Import from Form 16</Button>
+              </Link>
+            </>
+          ) : (
+            <p className="sans mt-2 text-sm text-[#5c6773]">
+              AI import from Form 16 is unavailable because GEMINI_API_KEY is not configured. You can still upload Form 16
+              below or enter the figures manually.
+            </p>
+          )}
+        </Card>
         <ul className="sans mt-3 space-y-1 text-sm text-[#5c6773]">
           {PROCESSABLE_DOCUMENT_TYPES.map((kind) => (
             <li key={kind}>✓ {processableDocumentLabel(kind)}</li>

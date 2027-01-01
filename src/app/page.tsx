@@ -14,7 +14,7 @@ export default function Landing() {
           File Your ITR Without the Confusion.
         </h1>
         <p className="mt-4 max-w-2xl break-words text-base text-[#5c6773] sm:mt-6 sm:text-lg">
-          Upload your tax documents, answer simple questions, review your return and generate a validated ITR JSON.
+          Upload your tax documents, including AI import from Form 16, answer simple questions, review your return and generate a validated ITR JSON.
         </p>
         <div className="mt-6 flex w-full min-w-0 flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
           <Link href="/signup" className="w-full sm:w-auto">
@@ -29,7 +29,7 @@ export default function Landing() {
         <div className="mt-10 grid min-w-0 grid-cols-1 gap-4 sm:mt-16 md:grid-cols-3">
           {[
             ["Deterministic tax engine", "Eligibility, calculations and JSON mapping never come from an LLM."],
-            ["Document review", "Extracted figures stay in review until you confirm them."],
+            ["AI import from Form 16", "Upload a Form 16 PDF or photo, review every extracted figure, and confirm before it is applied."],
             ["Official JSON", "Download a schema-checked ITR JSON and file on the Income Tax portal yourself."],
           ].map(([t, b]) => (
             <Card key={t} className="min-w-0">
