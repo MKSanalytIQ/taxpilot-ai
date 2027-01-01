@@ -75,6 +75,20 @@ export async function callGemini(opts: {
   }
 }
 
+export function geminiFailureMessage(detail?: string) {
+  const text = String(detail || "");
+  if (/credits are depleted|prepayment|billing/i.test(text) || /"code":\s*402/.test(text)) {
+    return "AI is unavailable because the Gemini account has no remaining credits. You can still enter figures manually.";
+  }
+  if (/API key|UNAUTHENTICATED|401|403|PERMISSION_DENIED/i.test(text)) {
+    return "AI is unavailable because the Gemini API key was rejected. You can still enter figures manually.";
+  }
+  if (/429|RESOURCE_EXHAUSTED|rate limit/i.test(text)) {
+    return "AI is temporarily rate-limited. Wait a few minutes and try again, or enter the figures manually.";
+  }
+  return "";
+}
+
 export function parseJsonPayload(raw: string): unknown {
   const trimmed = raw.trim();
   const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);

@@ -25,7 +25,7 @@ export default async function AiImportPage({
   const ret = await prisma.taxReturn.findFirst({ where: { id, userId: session.userId } });
   if (!ret) notFound();
   const configured = isGeminiConfigured();
-  const errorText = aiImportErrorMessage(error);
+  const errorText = aiImportErrorMessage(error, detail);
   const selected = kind === "TIS" || kind === "BANK_STATEMENT" ? kind : "AIS";
   return (
     <div>
@@ -46,7 +46,6 @@ export default async function AiImportPage({
           TaxPilot does not keep a separate copy of the AI response, and the Gemini API key stays on the server.
         </p>
         {errorText ? <p className="sans mt-3 text-sm text-red-800">{errorText}</p> : null}
-        {detail ? <p className="sans mt-1 text-xs text-[#5c6773]">{detail}</p> : null}
         {!configured ? (
           <Card className="mt-6">
             <p className="font-medium">AI document import is unavailable</p>

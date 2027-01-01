@@ -8,7 +8,7 @@ import { loadNormalized } from "@/lib/tax/load";
 import { inr } from "@/lib/utils";
 import { loadMismatchRows } from "@/lib/ai/return-context";
 import { explainMismatchesAction } from "@/app/ai-actions";
-import { isGeminiConfigured } from "@/lib/ai/gemini";
+import { geminiFailureMessage, isGeminiConfigured } from "@/lib/ai/gemini";
 
 function aiMessage(code?: string) {
   if (!code) return "";
@@ -99,8 +99,7 @@ export default async function ReconcilePage({
             Differences are calculated from Form 16, AIS, TIS and the figures entered on this return. AI only explains
             those computed differences. It does not change any amount.
           </p>
-          {message ? <p className="sans mt-3 text-sm text-red-800">{message}</p> : null}
-          {detail ? <p className="sans mt-1 text-xs text-[#5c6773]">{detail}</p> : null}
+          {message ? <p className="sans mt-3 text-sm text-red-800">{geminiFailureMessage(detail) || message}</p> : null}
           {!mismatches.length ? (
             <p className="sans mt-3 text-sm text-[#5c6773]">No salary, TDS, interest or dividend mismatch is currently computed.</p>
           ) : (

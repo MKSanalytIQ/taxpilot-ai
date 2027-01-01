@@ -4,6 +4,7 @@ import { extractAiImport } from "@/lib/ai-import/extract";
 import { compareReturnSources } from "@/lib/ai/mismatch";
 import { computeTaxSavingSnapshot } from "@/lib/ai/tips";
 import { answerReturnQuestion, detectReplyLanguage } from "@/lib/ai/assistant";
+import { geminiFailureMessage } from "@/lib/ai/gemini";
 import { fixtures } from "@/lib/tax/fixtures";
 import { TaxEngine } from "@/lib/tax/engine";
 
@@ -123,6 +124,12 @@ describe("tax-saving snapshot", () => {
     expect(snapshot.newRegimeTax).toBe(TaxEngine.calculate({ ...data, regime: "NEW" }).totalTax);
     expect(snapshot.oldRegimeTax).toBe(TaxEngine.calculate({ ...data, regime: "OLD" }).totalTax);
     expect(snapshot.unused.find((row) => row.section === "80C")?.unused).toBe(100000);
+  });
+});
+
+describe("Gemini failure messages", () => {
+  it("explains depleted credits without showing the raw API payload", () => {
+    expect(geminiFailureMessage('{"error":{"code":402,"message":"Your prepayment credits are depleted."}}')).toMatch(/no remaining credits/);
   });
 });
 

@@ -3,7 +3,7 @@ import { authed, loadOwnedReturn } from "../../../_util";
 import { limitRequest } from "@/lib/rate-limit";
 import { answerReturnQuestion } from "@/lib/ai/assistant";
 import { loadAssistantContext } from "@/lib/ai/return-context";
-import { isGeminiConfigured } from "@/lib/ai/gemini";
+import { geminiFailureMessage, isGeminiConfigured } from "@/lib/ai/gemini";
 
 export const maxDuration = 60;
 
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           ? "Enter a question."
           : "The assistant could not answer. Try again.";
     const detail = "detail" in result && typeof result.detail === "string" ? result.detail : "";
-    return NextResponse.json({ error: detail ? `${message} ${detail}` : message }, { status: 502 });
+    return NextResponse.json({ error: geminiFailureMessage(detail) || message }, { status: 502 });
   }
   return NextResponse.json({ reply: result.reply });
 }

@@ -1,4 +1,8 @@
-export function aiImportErrorMessage(code?: string | null) {
+import { geminiFailureMessage } from "@/lib/ai/gemini";
+
+export function aiImportErrorMessage(code?: string | null, detail?: string | null) {
+  const friendly = geminiFailureMessage(detail || "");
+  if (friendly) return friendly;
   const key = String(code || "").toLowerCase();
   if (!key) return "";
   if (key === "unconfigured") return "AI document import is unavailable because GEMINI_API_KEY is not configured. You can still upload the file on the documents page or enter figures manually.";

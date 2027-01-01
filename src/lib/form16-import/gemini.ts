@@ -7,7 +7,7 @@ export type Form16GenerateInput = {
   fileName: string;
 };
 
-export type Form16GenerateResult = { ok: true; payload: unknown; model: string } | { ok: false; error: string };
+export type Form16GenerateResult = { ok: true; payload: unknown; model: string } | { ok: false; error: string; detail?: string };
 
 export type Form16Generator = (input: Form16GenerateInput) => Promise<Form16GenerateResult>;
 
@@ -76,9 +76,10 @@ export async function generateForm16Extraction(
   } catch (error) {
     if (controller.signal.aborted) return timeoutError();
     const message = error instanceof Error ? error.message : "";
-    console.error("form16 gemini call failed", message.replace(/AIza[0-9A-Za-z_-]+/g, "[redacted]").slice(0, 240));
+    const detail = message.replace(/AIza[0-9A-Za-z_-]+/g, "[redacted]").slice(0, 240);
+    console.error("form16 gemini call failed", detail);
     if (/abort|timeout/i.test(message)) return timeoutError();
-    return { ok: false, error: "AI_FAILED" };
+    return { ok: false, error: "AI_FAILED", detail };
   } finally {
     clearTimeout(timer);
   }

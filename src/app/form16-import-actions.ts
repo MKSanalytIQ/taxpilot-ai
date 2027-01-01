@@ -100,7 +100,8 @@ export async function importForm16Action(formData: FormData) {
       errorMessage: code,
     });
     revalidatePath(`/returns/${returnId}/documents`);
-    redirect(`/returns/${returnId}/form16-import?error=${code.toLowerCase()}`);
+    const detail = "detail" in extracted && typeof extracted.detail === "string" ? extracted.detail.slice(0, 180) : "";
+    redirect(`/returns/${returnId}/form16-import?error=${code.toLowerCase()}${detail ? `&detail=${encodeURIComponent(detail)}` : ""}`);
   }
 
   await persistForm16Import({

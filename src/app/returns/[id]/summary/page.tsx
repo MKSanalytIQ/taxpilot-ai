@@ -12,7 +12,7 @@ import { getUserAccess } from "@/lib/plan";
 import { ProUpgradeCard } from "@/components/upgrade-cta";
 import { loadTipsSnapshot } from "@/lib/ai/return-context";
 import { explainTaxTipsAction } from "@/app/ai-actions";
-import { isGeminiConfigured } from "@/lib/ai/gemini";
+import { geminiFailureMessage, isGeminiConfigured } from "@/lib/ai/gemini";
 
 export default async function SummaryPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ generated?: string; upgrade?: string; tips?: string; tipSummary?: string; tipList?: string; detail?: string }> }) {
   const session = await getSession();
@@ -150,10 +150,9 @@ export default async function SummaryPage({ params, searchParams }: { params: Pr
                   ? "AI explanations are unavailable because GEMINI_API_KEY is not configured."
                   : tips === "rate"
                     ? "Too many explanation requests. Wait a few minutes and try again."
-                    : "The explanation could not be generated. The computed comparison is still shown."}
+                    : geminiFailureMessage(detail) || "The explanation could not be generated. The computed comparison is still shown."}
               </p>
             ) : null}
-            {detail ? <p className="sans mt-1 text-xs text-[#5c6773]">{detail}</p> : null}
             {tipSummary ? <p className="sans mt-3 text-sm">{tipSummary}</p> : null}
             {suggestions.length ? (
               <ul className="sans mt-2 list-disc space-y-1 pl-5 text-sm">
