@@ -80,7 +80,7 @@ export function interviewQuestions(sources: Source[]) {
     qs.push({
       code: "FORM16",
       prompt: "Do you have Form 16 from your employer?",
-      helpText: "Form 16 is used to fill salary and TDS. You can also type the figures from your payslips.",
+      helpText: "You can use AI import from Form 16 to read salary and TDS, then review the figures. You can also type them from your payslips.",
       options: ["Yes", "No", "Not sure"],
     });
   }

@@ -430,6 +430,7 @@ export async function saveDeductionsAction(formData: FormData) {
     { section: "80CCC", amount: n(String(formData.get("80CCC"))) },
     { section: "80CCD(1)", amount: n(String(formData.get("80CCD(1)"))) },
     { section: "80CCD(1B)", amount: n(String(formData.get("80CCD(1B)"))) },
+    { section: "80CCD(2)", amount: n(String(formData.get("80CCD(2)"))) },
     { section: "80D_SELF", amount: n(String(formData.get("80D_SELF"))) },
     { section: "80D_SELF_PREVENTIVE", amount: n(String(formData.get("80D_SELF_PREVENTIVE"))) },
     { section: "80D_SELF_MEDICAL", amount: n(String(formData.get("80D_SELF_MEDICAL"))) },

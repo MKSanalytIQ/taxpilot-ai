@@ -8,7 +8,7 @@ export default function How() {
     "A rules engine recommends ITR-4 or ITR-3",
     "Answer only the relevant interview questions",
     "Enter income, deductions, TDS and bank details",
-    "Optionally upload Form 16, AIS, 26AS and statements",
+    "Optionally import Form 16 with AI, or upload AIS, 26AS and statements",
     "Review calculations and validation",
     "Generate ITR JSON and download it",
     "Upload the JSON on the Income Tax e-filing portal",
